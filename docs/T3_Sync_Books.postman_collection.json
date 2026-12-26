@@ -163,7 +163,7 @@
       "response": []
     },
     {
-      "name": "http://sikunjung_pemda.test/api/books/63",
+      "name": "http://sikunjung_pemda.test/api/books/64",
       "request": {
         "method": "DELETE",
         "header": [],
