@@ -163,12 +163,12 @@
       "response": []
     },
     {
-      "name": "http://sikunjung_pemda.test/api/books/64",
+      "name": "http://sikunjung_pemda.test/api/books/1",
       "request": {
         "method": "DELETE",
         "header": [],
         "url": {
-          "raw": "http://sikunjung_pemda.test/api/books/63",
+          "raw": "http://sikunjung_pemda.test/api/books/1",
           "protocol": "http",
           "host": [
             "sikunjung_pemda",
@@ -177,7 +177,7 @@
           "path": [
             "api",
             "books",
-            "63"
+            "1"
           ]
         }
       },
