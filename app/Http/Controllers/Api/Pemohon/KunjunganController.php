@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\Pemohon;
 
 use App\Http\Controllers\Controller;
 use App\Models\Kunjungan;
+use App\Models\SettingKunjungan;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -71,6 +73,10 @@ class KunjunganController extends Controller
             'catatan' => ['nullable', 'string'],
         ]);
 
+        if ($error = $this->validateScheduleAndQuota($validated)) {
+            return response()->json(['message' => $error], 422);
+        }
+
         $kunjungan = Kunjungan::create([
             ...$validated,
             'pemohon_id' => $pemohon->id,
@@ -106,6 +112,10 @@ class KunjunganController extends Controller
             'catatan' => ['nullable', 'string'],
         ]);
 
+        if ($error = $this->validateScheduleAndQuota($validated, $kunjungan->id)) {
+            return response()->json(['message' => $error], 422);
+        }
+
         $kunjungan->update($validated);
 
         return response()->json([
@@ -125,6 +135,51 @@ class KunjunganController extends Controller
         $kunjungan->delete();
 
         return response()->json(['message' => 'Pengajuan kunjungan berhasil dihapus.']);
+    }
+
+    private function validateScheduleAndQuota(array $data, ?int $ignoreId = null): ?string
+    {
+        $hariMap = [
+            1 => 'Senin',
+            2 => 'Selasa',
+            3 => 'Rabu',
+            4 => 'Kamis',
+            5 => 'Jumat',
+            6 => 'Sabtu',
+            7 => 'Minggu',
+        ];
+
+        $tanggal = Carbon::parse($data['tanggal_kunjungan']);
+        $namaHari = $hariMap[$tanggal->dayOfWeekIso] ?? '';
+
+        $setting = SettingKunjungan::where('karyawan_id', $data['karyawan_id'])
+            ->where('hari', $namaHari)
+            ->where('is_aktif', true)
+            ->first();
+
+        if (! $setting) {
+            return "Pejabat tujuan tidak membuka jadwal kunjungan pada hari {$namaHari}.";
+        }
+
+        $jamInput = substr((string) $data['jam_kunjungan'], 0, 5);
+        $jamMulai = substr((string) $setting->jam_mulai, 0, 5);
+        $jamSelesai = substr((string) $setting->jam_selesai, 0, 5);
+
+        if ($jamInput < $jamMulai || $jamInput > $jamSelesai) {
+            return "Karyawan ini hanya bisa melayani pada waktu {$jamMulai} - {$jamSelesai} WIB.";
+        }
+
+        $terpakai = Kunjungan::where('karyawan_id', $data['karyawan_id'])
+            ->whereDate('tanggal_kunjungan', $tanggal->toDateString())
+            ->whereIn('status', ['menunggu', 'disetujui', 'selesai'])
+            ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+            ->count();
+
+        if ($terpakai >= $setting->kuota) {
+            return "Kuota kunjungan pada hari {$namaHari}, {$tanggal->translatedFormat('d M Y')} sudah penuh ({$setting->kuota} pemohon).";
+        }
+
+        return null;
     }
 
     private function authorizePemohon(Request $request, Kunjungan $kunjungan): void

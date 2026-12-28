@@ -45,5 +45,7 @@ Route::middleware('web')->prefix('v1')->name('api.v1.')->group(function () {
             ->parameters(['kunjungan' => 'kunjungan']);
         Route::apiResource('kegiatan', Karyawan\KegiatanController::class)
             ->parameters(['kegiatan' => 'kegiatan']);
+        Route::apiResource('setting', Karyawan\SettingController::class)
+            ->parameters(['setting' => 'setting']);
     });
 });
